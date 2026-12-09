@@ -1,124 +1,185 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# My Blog API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+API REST para un blog, construida con **NestJS 12**, **TypeORM** y **PostgreSQL**. Gestiona usuarios (con perfil), posts y categorías, con autenticación JWT y documentación interactiva con Swagger.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Stack
 
-## Description
+- **NestJS 12** (ES modules, TypeScript 6)
+- **PostgreSQL 15** + **TypeORM** (migraciones, sin `synchronize`)
+- **Passport** (estrategias `local` y `jwt`) + **bcrypt** para el hash de contraseñas
+- **class-validator / class-transformer** para validar y serializar
+- **Swagger** (`@nestjs/swagger`) para la documentación
+- **Helmet** y CORS habilitados
+- **Vitest** para los tests, **oxlint** y **Prettier** para lint y formato
+- **@nestjs/observe** (opcional) para trazas y métricas
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Requisitos
 
-## Project setup
+- Node.js >= 20
+- Docker y Docker Compose (para la base de datos)
+
+## Puesta en marcha
 
 ```bash
-$ npm install
+# 1. Instalar dependencias
+npm install
+
+# 2. Crear el archivo de entorno y completar los valores
+cp .env-example .env
+
+# 3. Levantar PostgreSQL (y pgAdmin, opcional)
+docker compose up -d
+
+# 4. Ejecutar las migraciones
+npm run migrations:run
+
+# 5. Arrancar en modo desarrollo
+npm run start:dev
 ```
 
-## Compile and run the project
+La API queda en `http://localhost:8080` y la documentación Swagger en **`http://localhost:8080/docs`**.
+pgAdmin queda disponible en `http://localhost:5050`.
+
+## Variables de entorno
+
+Todas están documentadas en [.env-example](.env-example). Docker Compose lee las mismas variables desde `.env`.
+
+| Variable | Descripción |
+| --- | --- |
+| `POSTGRES_HOST` / `POSTGRES_PORT` | Host y puerto de PostgreSQL (`localhost` / `5432`) |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | Base de datos y credenciales |
+| `JWT_SECRET` | Clave para firmar los JWT (obligatoria; usa una cadena larga y aleatoria) |
+| `PGADMIN_DEFAULT_EMAIL` / `PGADMIN_DEFAULT_PASSWORD` | Acceso a pgAdmin |
+| `OBSERVE_APP_KEY` / `OBSERVE_APP_SECRET` | Opcional, para NestJS Observe |
+| `PORT` | Opcional, puerto de la API (por defecto `8080`) |
+
+> El archivo `.env` está en `.gitignore`: nunca subas credenciales reales al repositorio.
+
+## Autenticación
+
+1. Registra un usuario con `POST /users`.
+2. Inicia sesión con `POST /auth/login` enviando `email` y `password`. La respuesta incluye el usuario y un `access_token` (válido 6 días).
+3. Envía el token en las rutas protegidas: `Authorization: Bearer <token>`.
+
+En Swagger, usa el botón **Authorize** para pegar el token.
+
+## Endpoints
+
+🔒 = requiere JWT
+
+### Auth
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| POST | `/auth/login` | Login con email y contraseña; devuelve el JWT |
+
+### Users
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/users` | Listar usuarios con su perfil |
+| GET | `/users/:id` | Obtener un usuario |
+| GET | `/users/:id/profile` | Obtener el perfil de un usuario |
+| GET | `/users/:id/posts` | Listar los posts de un usuario |
+| POST | `/users` | Registrar un usuario con su perfil |
+| PUT | `/users/:id` | Actualizar usuario y/o perfil |
+| DELETE | `/users/:id` | Eliminar un usuario |
+
+### Posts
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/posts` | Listar posts (con autor y categorías) |
+| GET | `/posts/:id` | Obtener un post |
+| POST | `/posts` 🔒 | Crear un post; el autor es el usuario del token |
+| PUT | `/posts/:id` 🔒 | Actualizar un post |
+| DELETE | `/posts/:id` 🔒 | Eliminar un post |
+
+### Categories
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| GET | `/categories` | Listar categorías |
+| GET | `/categories/:id` | Obtener una categoría |
+| GET | `/categories/:id/posts` | Listar los posts de una categoría |
+| POST | `/categories` | Crear una categoría |
+| PUT | `/categories/:id` | Actualizar una categoría |
+| DELETE | `/categories/:id` | Eliminar una categoría |
+
+### Ejemplos
+
+Registrar un usuario:
+
+```json
+POST /users
+{
+  "email": "daniel@example.com",
+  "password": "SuperSecreta123",
+  "profile": { "name": "Daniel", "lastName": "Holguín", "avatar": "https://i.pravatar.cc/300" }
+}
+```
+
+Crear un post (con token):
+
+```json
+POST /posts
+{
+  "title": "Primeros pasos con NestJS",
+  "content": "NestJS es un framework de Node.js...",
+  "summary": "Una introducción práctica a NestJS",
+  "isDraft": false,
+  "categoryIds": [1, 2]
+}
+```
+
+## Modelo de datos
+
+- **User** (`users`): email único y contraseña hasheada con bcrypt (nunca se devuelve en las respuestas). Tiene un **Profile** (1:1) y muchos **Posts** (1:N).
+- **Profile** (`profile`): nombre, apellido y avatar.
+- **Post** (`posts`): título, contenido, resumen, imagen de portada e `isDraft`. Pertenece a un usuario y tiene varias categorías (N:M en la tabla `posts_categories`).
+- **Category** (`categories`): nombre único, descripción e imagen de portada.
+
+## Estructura del proyecto
+
+```
+src/
+├── auth/        # Login, estrategias Passport (local y JWT)
+├── users/       # Usuarios y perfiles
+├── posts/       # Posts y categorías
+├── ai/          # Módulo de IA (en construcción)
+├── common/      # DTOs compartidos
+├── database/    # ormconfig.ts (CLI de TypeORM) y migraciones
+├── env.model.ts # Tipado de las variables de entorno
+├── app.module.ts
+└── main.ts      # Bootstrap: ValidationPipe, Swagger, Helmet, CORS
+```
+
+## Scripts
+
+| Script | Descripción |
+| --- | --- |
+| `npm run start:dev` | Desarrollo con recarga automática |
+| `npm run start:debug` | Desarrollo con depurador |
+| `npm run build` | Compilar a `dist/` |
+| `npm run start:prod` | Ejecutar la versión compilada |
+| `npm run lint` | Lint con oxlint |
+| `npm run format` | Formatear con Prettier |
+| `npm test` | Tests unitarios (Vitest) |
+| `npm run test:e2e` | Tests end-to-end |
+| `npm run test:cov` | Cobertura de tests |
+
+### Migraciones
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run migrations:run                                         # Aplicar migraciones pendientes
+npm run migrations:show                                        # Ver el estado de las migraciones
+npm run migrations:generate ./src/database/migrations/nombre   # Generar a partir de cambios en las entidades
+npm run migrations:create ./src/database/migrations/nombre     # Crear una migración vacía
 ```
 
-## Run tests
+## Pendientes conocidos
 
-```bash
-# unit tests
-$ npm run test
+- Las rutas de `users` y `categories` no requieren autenticación.
+- `PUT` y `DELETE /posts/:id` exigen un token, pero no verifican que el usuario sea el autor del post.
+- El módulo `ai` todavía no tiene funcionalidad.
+- CORS acepta cualquier origen (`origin: '*'`).
 
-# e2e tests
-$ npm run test:e2e
+## Licencia
 
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+UNLICENSED (proyecto privado).
